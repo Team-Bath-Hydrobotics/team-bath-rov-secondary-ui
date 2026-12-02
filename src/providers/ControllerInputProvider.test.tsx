@@ -23,6 +23,7 @@ vi.mock('mqtt', () => ({
 import { MqttContext } from '../context/MqttContext';
 import { useControllerInput } from '../context/ControllerInputContext';
 import { ControllerInputProvider } from './ControllerInputProvider';
+import { createGamepadSource, type GamepadNavigator } from '../utils/controllerInput/gamepadSource';
 
 const liveReading = (): Reading => ({
   live: true,
@@ -252,6 +253,31 @@ describe('ControllerInputProvider', () => {
     expect(result.current.armed).toBe(false);
     expect(result.current.lastDisarmReason).toBe('source-not-live');
     expectOneZeroMessageThenNothing(2);
+  });
+
+  it('disarms with a zero message when the controller is unplugged while armed', () => {
+    const pad = {
+      connected: true,
+      axes: [0, 0, 0, 0],
+      buttons: Array.from({ length: 17 }, () => ({ value: 0, pressed: false, touched: false })),
+    };
+    let pads: unknown[] = [pad];
+    const fakeNav = { getGamepads: () => pads } as unknown as GamepadNavigator;
+    const { result } = renderPublisher(createGamepadSource(fakeNav));
+    act(() => result.current.arm());
+    act(() => {
+      vi.advanceTimersByTime(40);
+    });
+
+    pads = [null];
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+
+    expect(result.current.armed).toBe(false);
+    expect(result.current.lastDisarmReason).toBe('source-not-live');
+    expectOneZeroMessageThenNothing(2);
+    expect(sentMessages()[0].source).toBe('gamepad');
   });
 
   it('disarms with a zero message when a live reading fails the check', () => {
