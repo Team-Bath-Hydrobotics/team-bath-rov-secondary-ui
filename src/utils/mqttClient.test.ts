@@ -22,7 +22,7 @@ describe('mqttClient connection', () => {
     vi.unstubAllEnvs();
   });
 
-  it('connects to the broker using the URL from env config', async () => {
+  it('connects to the broker using the URL from env config, without queueing QoS 0 offline', async () => {
     vi.stubEnv('VITE_MQTT_URL', 'wss://broker.example.com:8884/mqtt');
     vi.resetModules();
     connectMock.mockClear();
@@ -30,7 +30,9 @@ describe('mqttClient connection', () => {
     const mod = await import('./mqttClient');
 
     expect(connectMock).toHaveBeenCalledTimes(1);
-    expect(connectMock).toHaveBeenCalledWith('wss://broker.example.com:8884/mqtt');
+    expect(connectMock).toHaveBeenCalledWith('wss://broker.example.com:8884/mqtt', {
+      queueQoSZero: false,
+    });
     expect(mod.mqttClient).toBe(connectMock.mock.results[0].value);
   });
 });

@@ -53,3 +53,11 @@ export type { ApiError } from './api.types';
 export { createApiError } from './api.types';
 export type { DetectionResponse, ModelResponse, CrabDetection } from './crab-detection.types';
 export type { SettingsState } from './settings.types';
+
+// Controller Input types
+export type {
+  Reading,
+  InputSource,
+  ControllerInputMessage,
+  DisarmReason,
+} from './controller.types';
