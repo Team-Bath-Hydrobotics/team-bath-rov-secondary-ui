@@ -115,7 +115,7 @@ Set `VITE_MQTT_URL` to the telemetry broker's full WebSocket URL in an `.env.loc
 file at the project root. For a local broker:
 
 ```dotenv
-VITE_MQTT_URL=ws://127.0.0.1:9001/mqtt
+VITE_MQTT_URL=wss://127.0.0.1:8884/mqtt
 ```
 
 The broker must already be running with a WebSocket listener at that address.

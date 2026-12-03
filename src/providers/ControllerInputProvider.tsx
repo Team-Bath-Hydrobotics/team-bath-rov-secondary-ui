@@ -2,6 +2,7 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 import { ControllerInputContext } from '../context/ControllerInputContext';
 import { useMqttContext } from '../context/MqttContext';
 import type {
+  ArmBlockedReason,
   ControllerInputMessage,
   DisarmReason,
   InputSource,
@@ -47,7 +48,15 @@ export const ControllerInputProvider = ({ source, children }: ControllerInputPro
     setArmed(false);
     setLastDisarmReason('broker-closed');
   }
-  const canArm = sourceState === READY && connected && pageActive;
+  const armBlockedReason: ArmBlockedReason | null =
+    sourceState !== READY
+      ? 'source-not-ready'
+      : !connected
+        ? 'broker-disconnected'
+        : !pageActive
+          ? 'page-inactive'
+          : null;
+  const canArm = armBlockedReason === null;
   const armedRef = useRef(false);
   const seqRef = useRef(0);
 
@@ -127,10 +136,11 @@ export const ControllerInputProvider = ({ source, children }: ControllerInputPro
       sourceState,
       lastDisarmReason,
       canArm,
+      armBlockedReason,
       arm,
       disarm,
     }),
-    [armed, sourceState, lastDisarmReason, canArm, arm, disarm],
+    [armed, sourceState, lastDisarmReason, canArm, armBlockedReason, arm, disarm],
   );
 
   return (

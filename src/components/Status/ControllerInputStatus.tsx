@@ -1,6 +1,6 @@
 import { Box, Typography } from '@mui/material';
 import { useControllerInput } from '../../context/ControllerInputContext';
-import type { DisarmReason } from '../../types/controller.types';
+import type { ArmBlockedReason, DisarmReason } from '../../types/controller.types';
 
 const REASON_LABELS: Record<DisarmReason, string> = {
   'source-not-live': 'Source not live',
@@ -11,9 +11,19 @@ const REASON_LABELS: Record<DisarmReason, string> = {
   'broker-closed': 'Broker disconnected',
 };
 
-/** Compact header line: Armed or Disarmed, plus source state and last disarm reason. */
+// 'source-not-ready' has no label: the source's own reason is already shown.
+const ARM_BLOCKED_LABELS: Partial<Record<ArmBlockedReason, string>> = {
+  'broker-disconnected': 'Broker not connected',
+  'page-inactive': 'Window not focused',
+};
+
+/**
+ * Compact header line: Armed or Disarmed, plus source state, why arming is
+ * blocked (when it is not the source) and last disarm reason.
+ */
 export function ControllerInputStatus() {
-  const { armed, sourceState, lastDisarmReason } = useControllerInput();
+  const { armed, sourceState, lastDisarmReason, armBlockedReason } = useControllerInput();
+  const blockedLabel = armBlockedReason ? ARM_BLOCKED_LABELS[armBlockedReason] : undefined;
 
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mr: 2, whiteSpace: 'nowrap' }}>
@@ -29,6 +39,11 @@ export function ControllerInputStatus() {
           <Typography variant="caption" component="span">
             Source: {sourceState}
           </Typography>
+          {blockedLabel && (
+            <Typography variant="caption" component="span" sx={{ color: 'warning.light' }}>
+              Can't arm: {blockedLabel}
+            </Typography>
+          )}
           {lastDisarmReason && (
             <Typography variant="caption" component="span">
               Last disarm: {REASON_LABELS[lastDisarmReason]}

@@ -33,3 +33,6 @@ export type DisarmReason =
   | 'focus-lost'
   | 'pilot'
   | 'broker-closed';
+
+/** Why `arm()` would be refused right now; checked in this order. */
+export type ArmBlockedReason = 'source-not-ready' | 'broker-disconnected' | 'page-inactive';

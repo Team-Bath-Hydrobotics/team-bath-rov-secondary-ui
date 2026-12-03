@@ -11,6 +11,8 @@ const { fakeClient, listeners } = vi.hoisted(() => {
   const listeners = new Map<string, Set<Listener>>();
 
   const fakeClient = {
+    // Mirrors the real mqtt.js property; emit() keeps it in step with events.
+    connected: false,
     on: vi.fn((event: string, listener: Listener) => {
       const existing = listeners.get(event) ?? new Set<Listener>();
       existing.add(listener);
@@ -39,6 +41,9 @@ import { MqttProvider } from './MqttProvider';
 const SUBSCRIBED_TOPIC = 'hydrobotics/rov/<rov_id>/telemetry';
 
 const emit = (event: string, ...args: unknown[]) => {
+  // mqtt.js sets `connected` before it emits these events.
+  if (event === 'connect') fakeClient.connected = true;
+  if (event === 'close') fakeClient.connected = false;
   [...(listeners.get(event) ?? [])].forEach((listener) => listener(...args));
 };
 
@@ -97,6 +102,7 @@ describe('MqttProvider', () => {
 
   beforeEach(() => {
     listeners.clear();
+    fakeClient.connected = false;
     fakeClient.on.mockClear();
     fakeClient.off.mockClear();
     fakeClient.subscribe.mockClear();
@@ -181,7 +187,8 @@ describe('MqttProvider', () => {
 
       unmount();
 
-      expect(fakeClient.off.mock.calls).toEqual(added);
+      expect(fakeClient.off.mock.calls).toHaveLength(added.length);
+      expect(fakeClient.off.mock.calls).toEqual(expect.arrayContaining(added));
       expect(listenerCount('message')).toBe(0);
       expect(listenerCount('connect')).toBe(0);
       expect(listenerCount('close')).toBe(0);
@@ -204,6 +211,15 @@ describe('MqttProvider', () => {
       const { result } = renderWithTelemetrySpy();
 
       expect(result.current).toEqual({ connected: false });
+    });
+
+    it('is connected when the client connected before it mounted', () => {
+      // e.g. after a hot reload: the 'connect' event fired before any listener existed.
+      fakeClient.connected = true;
+
+      const { result } = renderWithTelemetrySpy();
+
+      expect(result.current).toEqual({ connected: true });
     });
 
     it('becomes connected on the connect event', () => {

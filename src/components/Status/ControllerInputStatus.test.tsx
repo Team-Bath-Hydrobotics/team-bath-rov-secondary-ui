@@ -14,6 +14,7 @@ const renderStatus = (overrides: Partial<ControllerInputContextValue> = {}) =>
         sourceState: 'ready',
         lastDisarmReason: null,
         canArm: true,
+        armBlockedReason: null,
         arm: () => {},
         disarm: () => {},
         ...overrides,
@@ -42,6 +43,33 @@ describe('ControllerInputStatus', () => {
   it("shows the source's reason while disarmed with a source that is not live", () => {
     renderStatus({ sourceState: 'No controller connected' });
     expect(screen.getByText(/Source: No controller connected/)).toBeInTheDocument();
+  });
+
+  it('shows no arm-blocked reason when arming is allowed', () => {
+    renderStatus({ canArm: true, armBlockedReason: null });
+    expect(screen.queryByText(/Can't arm/)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['broker-disconnected', 'Broker not connected'],
+    ['page-inactive', 'Window not focused'],
+  ] as const)('shows why arming is blocked for %s', (reason, label) => {
+    renderStatus({ canArm: false, armBlockedReason: reason });
+    expect(screen.getByText(`Can't arm: ${label}`)).toBeInTheDocument();
+  });
+
+  it('does not repeat the source reason as an arm-blocked reason', () => {
+    renderStatus({
+      sourceState: 'No controller connected',
+      canArm: false,
+      armBlockedReason: 'source-not-ready',
+    });
+    expect(screen.queryByText(/Can't arm/)).not.toBeInTheDocument();
+  });
+
+  it('hides the arm-blocked reason while armed', () => {
+    renderStatus({ armed: true, canArm: false, armBlockedReason: 'broker-disconnected' });
+    expect(screen.queryByText(/Can't arm/)).not.toBeInTheDocument();
   });
 
   it('shows no last-disarm reason before the first disarm', () => {

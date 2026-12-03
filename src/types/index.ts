@@ -60,4 +60,5 @@ export type {
   InputSource,
   ControllerInputMessage,
   DisarmReason,
+  ArmBlockedReason,
 } from './controller.types';

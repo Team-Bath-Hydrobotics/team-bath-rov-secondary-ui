@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { DisarmReason } from '../types/controller.types';
+import type { ArmBlockedReason, DisarmReason } from '../types/controller.types';
 
 export interface ControllerInputContextValue {
   /** True while Controller Input is being published. */
@@ -10,6 +10,8 @@ export interface ControllerInputContextValue {
   lastDisarmReason: DisarmReason | null;
   /** Whether `arm()` would arm right now. */
   canArm: boolean;
+  /** Why `arm()` would be refused right now; `null` when `canArm` is true. */
+  armBlockedReason: ArmBlockedReason | null;
   arm: () => void;
   /** Disarm by the pilot's choice. */
   disarm: () => void;

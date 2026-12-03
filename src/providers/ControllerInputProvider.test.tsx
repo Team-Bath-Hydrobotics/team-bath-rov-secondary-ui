@@ -149,6 +149,7 @@ describe('ControllerInputProvider', () => {
 
     expect(result.current.sourceState).toBe('ready');
     expect(result.current.canArm).toBe(true);
+    expect(result.current.armBlockedReason).toBeNull();
   });
 
   it.each<[string, Reading, string]>([
@@ -172,6 +173,7 @@ describe('ControllerInputProvider', () => {
 
     expect(result.current.sourceState).toBe(shownState);
     expect(result.current.canArm).toBe(false);
+    expect(result.current.armBlockedReason).toBe('source-not-ready');
     expect(result.current.armed).toBe(false);
     expect(fakeClient.publish).not.toHaveBeenCalled();
   });
@@ -183,6 +185,7 @@ describe('ControllerInputProvider', () => {
     act(() => result.current.arm());
 
     expect(result.current.canArm).toBe(false);
+    expect(result.current.armBlockedReason).toBe('broker-disconnected');
     expect(result.current.armed).toBe(false);
   });
 
@@ -409,6 +412,7 @@ describe('ControllerInputProvider', () => {
     act(() => result.current.arm());
 
     expect(result.current.canArm).toBe(false);
+    expect(result.current.armBlockedReason).toBe('page-inactive');
     expect(result.current.armed).toBe(false);
 
     pageFocused = true;
