@@ -5,7 +5,9 @@ export const SESSION_CONFIG_TOPIC = 'session/config';
 
 const brokerUrl = import.meta.env.VITE_MQTT_URL;
 
-export const mqttClient = mqtt.connect(brokerUrl);
+// queueQoSZero: false stops QoS 0 messages (Controller Input) being stored while
+// offline and replayed on reconnect. It does not affect the QoS 1 session config.
+export const mqttClient = mqtt.connect(brokerUrl, { queueQoSZero: false });
 
 // Minimal type checking for telemetry payload
 function isValidTelemetryField(

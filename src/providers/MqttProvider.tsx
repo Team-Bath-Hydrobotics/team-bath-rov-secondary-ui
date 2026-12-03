@@ -1,5 +1,5 @@
 // src/providers/MqttProvider.tsx
-import { type ReactNode, useEffect, useRef, useState, useMemo } from 'react';
+import { type ReactNode, useEffect, useRef, useMemo, useSyncExternalStore } from 'react';
 import { MqttContext } from '../context/MqttContext';
 import { mqttClient } from '../utils/mqttClient';
 import { useAppStateContext } from '../context/AppStateContext';
@@ -9,6 +9,20 @@ import { isValidTelemetry } from '../utils/mqttClient';
 interface MqttProviderProps {
   children: ReactNode;
 }
+
+// The client connects at import time, so it can already be connected before
+// this provider mounts (e.g. after a hot reload). Reading `mqttClient.connected`
+// directly means a 'connect' event that fired before mount is never missed.
+// mqtt.js updates `connected` before it emits 'connect' or 'close'.
+const subscribeToConnection = (onChange: () => void) => {
+  mqttClient.on('connect', onChange);
+  mqttClient.on('close', onChange);
+  return () => {
+    mqttClient.off('connect', onChange);
+    mqttClient.off('close', onChange);
+  };
+};
+const getConnected = () => mqttClient.connected;
 
 /**
  * Provides MQTT connectivity and telemetry updates to the app.
@@ -20,7 +34,7 @@ export const MqttProvider = ({ children }: MqttProviderProps) => {
   const latestTelemetry = useRef<TelemetryPayload | null>(null);
   const scheduled = useRef(false);
 
-  const [connected, setConnected] = useState(false);
+  const connected = useSyncExternalStore(subscribeToConnection, getConnected);
 
   useEffect(() => {
     // Send a telemetry update at most once per animation frame
@@ -44,19 +58,12 @@ export const MqttProvider = ({ children }: MqttProviderProps) => {
       }
     };
 
-    const handleConnect = () => setConnected(true);
-    const handleClose = () => setConnected(false);
-
     mqttClient.subscribe('hydrobotics/rov/<rov_id>/telemetry');
 
     mqttClient.on('message', handleMessage);
-    mqttClient.on('connect', handleConnect);
-    mqttClient.on('close', handleClose);
 
     return () => {
       mqttClient.off('message', handleMessage);
-      mqttClient.off('connect', handleConnect);
-      mqttClient.off('close', handleClose);
       mqttClient.unsubscribe('rov/telemetry');
     };
   }, [updateTelemetry]);
