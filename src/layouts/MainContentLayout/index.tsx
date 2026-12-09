@@ -1,6 +1,12 @@
 import { Box } from '@mui/material';
 import { Typography } from '@mui/material';
-import { BrokerStatus, ClockStatus, DataRateStatus } from '../../components/Status';
+import {
+  BrokerStatus,
+  ClockStatus,
+  ControllerArmButton,
+  ControllerInputStatus,
+  DataRateStatus,
+} from '../../components/Status';
 import { RenderModeToggleButton } from '../../components/Toggles';
 import { useThemeMode } from '../../theme/ThemeContext.tsx';
 
@@ -30,6 +36,8 @@ export const MainContentLayout = ({ children, name }: MainContentLayoutProps) =>
           justifyContent="flex-end"
           alignItems="center"
         >
+          <ControllerInputStatus />
+          <ControllerArmButton />
           <ClockStatus />
           <RenderModeToggleButton darkModeEnabled={mode === 'dark'} onToggle={toggleTheme} />
         </Box>
